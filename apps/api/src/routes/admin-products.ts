@@ -6,7 +6,9 @@ import type { AppDeps } from "./products";
 import { adminProductInputSchema } from "shared";
 import type { UploadPresigner } from "../lib/s3";
 
-export type AdminProductDeps = AppDeps & { uploads: UploadPresigner };
+export type AdminProductDeps = AppDeps & {
+  uploads?: UploadPresigner;
+};
 
 export function adminProductRoutes(deps: AdminProductDeps): Hono {
   const db = drizzle(deps.pool, { schema, mode: "default" });
@@ -61,27 +63,36 @@ export function adminProductRoutes(deps: AdminProductDeps): Hono {
     return c.json({ ok: true });
   });
 
-  routes.post("/admin/uploads/presign", async (c) => {
-    const body = (await c.req.json().catch(() => null)) as
-      | { filename?: string; contentType?: string }
-      | null;
-    if (!body?.filename || !body.contentType) {
-      return c.json({ error: "VALIDATION" }, 400);
+routes.post("/admin/uploads/presign", async (c) => {
+  if (!deps.uploads) {
+    return c.json({ error: "UPLOAD_NOT_CONFIGURED" }, 503);
+  }
+
+  const body = (await c.req.json().catch(() => null)) as
+    | { filename?: string; contentType?: string }
+    | null;
+
+  if (!body?.filename || !body.contentType) {
+    return c.json({ error: "VALIDATION" }, 400);
+  }
+
+  try {
+    const presigned = await deps.uploads.createPresignedUpload({
+      filename: body.filename,
+      contentType: body.contentType,
+    });
+
+    return c.json(presigned);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+
+    if (msg === "INVALID_CONTENT_TYPE") {
+      return c.json({ error: "INVALID_CONTENT_TYPE" }, 400);
     }
-    try {
-      const presigned = await deps.uploads.createPresignedUpload({
-        filename: body.filename,
-        contentType: body.contentType,
-      });
-      return c.json(presigned);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (msg === "INVALID_CONTENT_TYPE") {
-        return c.json({ error: "INVALID_CONTENT_TYPE" }, 400);
-      }
-      throw e;
-    }
-  });
+
+    throw e;
+  }
+});
 
   return routes;
 }

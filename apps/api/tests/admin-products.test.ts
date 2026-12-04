@@ -1,9 +1,11 @@
+import type { RowDataPacket } from "mysql2";
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import { setupTestDb, getTestPool, teardownTestDb } from "./setup";
 import { buildApp } from "../src/app";
 import { adminToken, ADMIN_COOKIE } from "../src/lib/auth";
 import { createS3Presigner, type UploadPresigner } from "../src/lib/s3";
 import type { Env } from "../src/env";
+
 
 let pool: ReturnType<typeof getTestPool>;
 
@@ -60,6 +62,12 @@ describe("admin products (auth guard)", () => {
     }
   });
 });
+
+interface ProductStockRow extends RowDataPacket {
+  price: number;
+  stock: number;
+  is_active: number;
+}
 
 describe("admin products CRUD", () => {
   test("create -> 201, appears in admin list and public list", async () => {
@@ -123,13 +131,16 @@ describe("admin products CRUD", () => {
       body: JSON.stringify({ price: 88000, stock: 3, isActive: false }),
     });
     expect(res.status).toBe(200);
-    const [[row]] = await pool.query<[{ price: number; stock: number; is_active: number }[]]>(
-      "SELECT price, stock, is_active FROM products WHERE id = ?",
-      [id]
-    );
-    expect(row!.price).toBe(88000);
-    expect(row!.stock).toBe(3);
-    expect(row!.is_active).toBe(0);
+    const [rows] = await pool.query<ProductStockRow[]>(
+  "SELECT price, stock, is_active FROM products WHERE id = ?",
+  [id]
+);
+
+const row = rows[0]!;
+
+expect(row.price).toBe(88000);
+expect(row.stock).toBe(3);
+expect(row.is_active).toBe(0);
 
     // inaktif hilang dari publik tapi masih di admin
     const publicList = (await (await app.request("/api/products")).json()) as {

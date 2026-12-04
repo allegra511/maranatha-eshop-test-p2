@@ -1,3 +1,4 @@
+import type { RowDataPacket } from "mysql2";
 import { describe, test, expect, beforeAll } from "bun:test";
 import type { Pool } from "mysql2/promise";
 import { createPool } from "mysql2/promise";
@@ -10,17 +11,27 @@ beforeAll(async () => {
   pool = getTestPool();
 });
 
-type CountRow = { c: number };
+interface CountRow extends RowDataPacket {
+  c: number;
+}
+
+interface ProductSeedRow extends RowDataPacket {
+  name: string;
+  price: number;
+  stock: number;
+  image_url: string;
+  is_active: number;
+}
+
+interface MemberPasswordRow extends RowDataPacket {
+  password_hash: string;
+}
 
 describe("db schema + seed", () => {
   test("products seeded with 8 active rows, unsplash images, positive price", async () => {
-    const [rows] = await pool.query<{
-      name: string;
-      price: number;
-      stock: number;
-      image_url: string;
-      is_active: number;
-    }[]>("SELECT name, price, stock, image_url, is_active FROM products ORDER BY id");
+    const [rows] = await pool.query<ProductSeedRow[]>(
+      "SELECT name, price, stock, image_url, is_active FROM products ORDER BY id"
+    );
     const products = rows;
     expect(products.length).toBe(8);
     for (const p of products) {
@@ -77,7 +88,7 @@ describe("db schema + seed", () => {
   });
 
   test("demo member exists and password verifies", async () => {
-    const [rows] = await pool.query<{ password_hash: string }[]>(
+    const [rows] = await pool.query<MemberPasswordRow[]>(
       "SELECT password_hash FROM members WHERE email = 'demo@maranatha.dev'"
     );
     expect(rows.length).toBe(1);

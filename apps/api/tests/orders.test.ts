@@ -1,3 +1,4 @@
+import type { RowDataPacket } from "mysql2";
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import type { Pool } from "mysql2/promise";
 import { createPool } from "mysql2/promise";
@@ -31,7 +32,17 @@ const env: Env = {
   awsSecretAccessKey: "test",
 };
 
-type ProductRow = { id: number; name: string; price: number; stock: number; is_active: number };
+interface ProductRow extends RowDataPacket {
+  id: number;
+  name: string;
+  price: number;
+  stock: number;
+  is_active: number;
+}
+
+interface MemberOrderRow extends RowDataPacket {
+  member_id: number | null;
+}
 
 async function getProducts(): Promise<ProductRow[]> {
   const [rows] = await pool.query<ProductRow[]>(
@@ -118,9 +129,10 @@ describe("POST /api/orders", () => {
       }),
     });
     expect(res.status).toBe(201);
-    const [rows] = await pool.query<{ member_id: number | null }[]>(
+    const [rows] = await pool.query<MemberOrderRow[]>(
       "SELECT member_id FROM orders ORDER BY id DESC LIMIT 1"
     );
+
     expect(rows[0]!.member_id).toBe(demoId);
   });
 

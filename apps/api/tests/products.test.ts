@@ -1,9 +1,14 @@
+import type { RowDataPacket } from "mysql2";
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import { setupTestDb, getTestPool, teardownTestDb, resetToSeed } from "./setup";
 import { buildApp } from "../src/app";
 import type { Env } from "../src/env";
 
 let pool: ReturnType<typeof getTestPool>;
+
+interface ProductIdRow extends RowDataPacket {
+  id: number;
+}
 
 beforeAll(async () => {
   await setupTestDb();
@@ -70,7 +75,9 @@ describe("GET /api/products/:id", () => {
   test("404 for inactive product", async () => {
     const app = buildApp({ pool, env });
     // arsipkan satu produk langsung di db
-    const [rows] = await pool.query<{ id: number }[]>("SELECT id FROM products LIMIT 1");
+    const [rows] = await pool.query<ProductIdRow[]>(
+      "SELECT id FROM products LIMIT 1"
+    );
     const id = rows[0]!.id;
     await pool.query("UPDATE products SET is_active = 0 WHERE id = ?", [id]);
     const res = await app.request(`/api/products/${id}`);

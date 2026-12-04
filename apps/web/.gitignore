@@ -23,3 +23,7 @@ Thumbs.db
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .env
+
+# Playwright test artifacts
+apps/web/test-results/
+apps/web/playwright-report/

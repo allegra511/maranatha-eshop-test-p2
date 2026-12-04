@@ -10,9 +10,15 @@
 	const max = $derived(Math.max(data.product.stock, 1));
 	const soldOut = $derived(data.product.stock === 0);
 
-	function addToCart() {
-		cart.add(data.product.id, Math.min(qty, max));
-	}
+function addToCart() {
+    console.log("ADD TO CART DIPANGGIL");
+    console.log("Product ID:", data.product.id);
+    console.log("Quantity:", qty);
+
+    cart.add(data.product.id, Math.min(qty, max));
+
+    console.log("Cart setelah ditambahkan:", cart.items);
+}
 </script>
 
 <svelte:head>
