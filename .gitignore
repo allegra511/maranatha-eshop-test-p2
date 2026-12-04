@@ -7,3 +7,7 @@ build/
 .env
 .DS_Store
 coverage/
+
+# Playwright artifacts
+/apps/web/test-results/
+/apps/web/playwright-report/
